@@ -1,0 +1,42 @@
+program Ciclos;
+var
+  i: integer;
+  j: integer;
+  n: integer;
+  soma: integer;
+  fat: integer;
+  cont: integer;
+begin
+  (* soma dos inteiros de 1 a 10 *)
+  i := 1;
+  soma := 0;
+  while i <= 10 do
+  begin
+    soma := soma + i;
+    i := i + 1
+  end;                       { soma = 55 }
+ 
+  { fatorial de 5 }
+  n := 5;
+  fat := 1;
+  while n > 1 do
+  begin
+    fat := fat * n;
+    n := n - 1
+  end;                       { fat = 120 }
+ 
+  { ciclos aninhados: 3 x 3 iteracoes }
+  cont := 0;
+  i := 1;
+  while i <= 3 do
+  begin
+    j := 1;
+    while j <= 3 do
+    begin
+      cont := cont + 1;
+      j := j + 1
+    end;
+    i := i + 1
+  end                        { cont = 9 }
+end.
+ 

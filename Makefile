@@ -17,5 +17,8 @@ $(PROGRAM): $(OBJS)
 clean:
 	rm -f $(PROGRAM) $(OBJS) $(INTERM)
 
-test: $(PROGRAM)
+test:
 	$(PROGRAM) ./tests/t1.txt
+
+testall: $(PROGRAM)
+	$(PROGRAM) ./tests/t1.txt && $(PROGRAM) ./tests/t2.txt && $(PROGRAM) ./tests/t3.txt && $(PROGRAM) ./tests/t4.txt && $(PROGRAM) ./tests/t5.txt

@@ -12,10 +12,10 @@ Expr* ast_integer(int v) {
 }
 
 Expr* ast_real(double v) {
-    Expr* node = (Expr*) malloc(sizeof(Expr));
-    node->kind = E_REAL;
-    node->attr.real = v;
-    return node;
+  Expr* node = (Expr*) malloc(sizeof(Expr));
+  node->kind = E_REAL;
+  node->attr.real = v;
+  return node;
 }
 
 Expr* ast_operation
@@ -35,14 +35,15 @@ Expr* ast_variable(char* name) {
   return node;
 }
 
-
 Expr* ast_unary(int operator, Expr* operand) {
-    Expr* node = malloc(sizeof(Expr));
-    node->kind = E_UNARY;
-    node->attr.unary.operator = operator;
-    node->attr.unary.operand = operand;
-    return node;
+  Expr* node = malloc(sizeof(Expr));
+  node->kind = E_UNARY;
+  node->attr.unary.operator = operator;
+  node->attr.unary.operand = operand;
+  return node;
 }
+
+
 
 BoolExpr* ast_boolean(int v) {
   BoolExpr* node = (BoolExpr*) malloc(sizeof(BoolExpr));
@@ -97,6 +98,7 @@ Cmd* ast_assign
   node->attr.assign.value = value;
   return node;
 }
+
 Cmd* ast_declare(int type, char* var) {
     Cmd* node = malloc(sizeof(Cmd));
     node->kind = C_DECL;
@@ -104,6 +106,7 @@ Cmd* ast_declare(int type, char* var) {
     node->attr.decl.var = strdup(var);
     return node;
 }
+
 Cmd* ast_ifthen
 (BoolExpr* cond, Cmd* thenCmd) {
   Cmd* node = (Cmd*) malloc(sizeof(Cmd));
@@ -112,6 +115,7 @@ Cmd* ast_ifthen
   node->attr.ifthen.thenCmd = thenCmd;
   return node;
 }
+
 Cmd* ast_ifelse
 (BoolExpr* cond, Cmd* thenCmd, Cmd* elseCmd) {
   Cmd* node = (Cmd*) malloc(sizeof(Cmd));
@@ -121,6 +125,7 @@ Cmd* ast_ifelse
   node->attr.ifelse.elseCmd = elseCmd;
   return node;
 }
+
 Cmd* ast_while
 (BoolExpr* cond, Cmd* thenCmd) {
   Cmd* node = (Cmd*) malloc(sizeof(Cmd));
@@ -129,6 +134,7 @@ Cmd* ast_while
   node->attr.loop.thenCmd = thenCmd;
   return node;
 }
+
 Cmd* ast_commands
 (Cmd* left, Cmd* right) {
   Cmd* node = (Cmd*) malloc(sizeof(Cmd));
@@ -137,18 +143,21 @@ Cmd* ast_commands
   node->attr.commands.right = right;
   return node;
 }
+
 Cmd* ast_write(Expr* value) {
     Cmd* node = malloc(sizeof(Cmd));
     node->kind = C_WRITE;
     node->attr.write.value = value;
     return node;
 }
+
 Cmd* ast_read(char* var) {
     Cmd* node = malloc(sizeof(Cmd));
     node->kind = C_READ;
     node->attr.read.var = strdup(var);
     return node;
 }
+
 Cmd* ast_boolassign
 (char* var, BoolExpr* value) {
     Cmd* node = malloc(sizeof(Cmd));

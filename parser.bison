@@ -4,12 +4,9 @@
 %token TRUE FALSE EQ NEQ LT LE GT GE AND OR XOR NOT BOOLEAN_TYPE
 %token ASSIGN IF THEN ELSE WHILE DO P_BEGIN P_END SEMICOLON COMMA
 %token <strValue> ID BOOLID
-
 %token INTEGER_TYPE REAL_TYPE
-
 %token WRITE
 %token READ
-
 
 %token PROGRAM VAR COLON DOT
 
@@ -72,31 +69,28 @@ extern int isBoolVar(const char*);
 
 %%
 program:
-    PROGRAM ID SEMICOLON block DOT
-    {
-        root = $4;
-    }
+  PROGRAM ID SEMICOLON block DOT {
+    root = $4;
+  }
 ;
 
 block:
-    declarations compound_statement
-    {
-        if ($1 == NULL)
-            $$ = $2;
-        else
-            $$ = ast_commands($1, $2);
-    }
+  declarations compound_statement {
+    if ($1 == NULL)
+      $$ = $2;
+    else
+      $$ = ast_commands($1, $2);
+  }
 ;
 
 declarations:
-    %empty
-    {
-        $$ = NULL;
-    }
-  | VAR var_declarations
-    {
-        $$ = $2;
-    }
+  %empty {
+    $$ = NULL;
+  }
+  | 
+  VAR var_declarations {
+    $$ = $2;
+  }
 ;
 
 var_declarations:
@@ -131,7 +125,7 @@ type:
     $$ = INTEGER_TYPE; 
   }
   | 
-  REAL_TYPE    { 
+  REAL_TYPE { 
     $$ = REAL_TYPE; 
   }
   |
@@ -165,7 +159,7 @@ expr:
     $$ = ast_real($1); 
   }
   |
- LPAREN expr RPAREN {
+  LPAREN expr RPAREN {
     $$ = $2;
   }
   |
@@ -305,13 +299,13 @@ cmd:
 
 cmds:
   cmd {
-	$$=$1;
+	  $$=$1;
 	}
-|
+  |
   cmds SEMICOLON cmd {
     $$ = ast_commands($1, $3);
   }
-|
+  |
 	cmds SEMICOLON {
 	  $$=$1;
 	}

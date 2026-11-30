@@ -53,8 +53,8 @@ var     { return VAR; }
 "-" { return MINUS; }
 "*" { return TIMES; }
 "/" { return DIV; }
-[mM][oO][dD] { return MOD; }
-[dD][iI][vV] { return DIVI; }
+mod { return MOD; }
+div { return DIVI; }
 
 true { return TRUE; }
 false { return FALSE; }

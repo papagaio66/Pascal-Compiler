@@ -1,0 +1,19 @@
+program Aritmetica;
+var
+  a: integer;
+  b: integer;
+  c: integer;
+  r: real;
+begin
+  a := 7;
+  b := 3;
+  c := a + b * 2;        { 13  : * tem prioridade sobre + }
+  c := (a + b) * 2;      { 20  : parenteses }
+  c := a div b;          { 2   : divisao inteira }
+  c := a mod b;          { 1   : resto }
+  c := -a + b;           { -4  : menos unario }
+  r := a / b;            { 2.3333... : / da sempre real }
+  r := 1.5 + 2;          { 3.5 : real misturado com inteiro }
+  r := 2.5e1 * 2         { 50  : notacao cientifica }
+end.
+ 

@@ -1,0 +1,22 @@
+program Condicoes;
+var
+  x: integer;
+  y: integer;
+  z: integer;
+begin
+  x := 5;
+  y := 10;
+  if x < y then z := 1 else z := 2;            { z = 1 }
+  if x = y then z := 3;                        { nao executa: z = 1 }
+  if (x > 0) and (y > 0) then z := 4;          { z = 4 }
+  if not (x > y) or (x = 0) then z := z + 1;   { z = 5 }
+ 
+  (* dangling else: o else pertence ao if de dentro *)
+  if x <> 5 then
+    if y = 10 then z := 100
+    else z := 200;                             { x <> 5 e falso: z continua 5 }
+ 
+  if true then z := z + 1;                     { z = 6 }
+  if false then z := 0                         { nao executa }
+end.
+ 

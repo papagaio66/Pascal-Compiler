@@ -29,43 +29,41 @@ static int nVars = 0;
 
 
 static int findVar(const char* name) {
-    for (int i = 0; i < nVars; i++) {
-        if (strcmp(varNames[i], name) == 0)
-            return i;
+  for (int i = 0; i < nVars; i++) {
+    if (strcmp(varNames[i], name) == 0)
+      return i;
     }
-
-    return -1;
+  return -1;
 }
 
 
 static void declareVar(const char* name, int type) {
+  if (findVar(name) != -1) {
+    yyerror("Variable already declared!");
+    return;
+  }
 
-    if (findVar(name) != -1) {
-        yyerror("Variable already declared!");
-        return;
-    }
+  if (nVars >= MAX_VARS) {
+    yyerror("Too many variables!");
+    return;
+  }
 
-    if (nVars >= MAX_VARS) {
-        yyerror("Too many variables!");
-        return;
-    }
+  varNames[nVars] = strdup(name);
+  varTypes[nVars] = type;
 
-    varNames[nVars] = strdup(name);
-    varTypes[nVars] = type;
+  if (type == INTEGER_TYPE)
+    varValues[nVars] = make_integer(0);
+  else if (type == REAL_TYPE)
+    varValues[nVars] = make_real(0.0);
+  else if (type == BOOLEAN_TYPE)
+    varValues[nVars] = make_integer(0);   // false
+  else {
+    yyerror("Unknown variable type!");
+    free(varNames[nVars]);
+    return;
+  }
 
-    if (type == INTEGER_TYPE)
-        varValues[nVars] = make_integer(0);
-    else if (type == REAL_TYPE)
-        varValues[nVars] = make_real(0.0);
-    else if (type == BOOLEAN_TYPE)
-        varValues[nVars] = make_integer(0);   // false
-    else {
-        yyerror("Unknown variable type!");
-        free(varNames[nVars]);
-        return;
-    }
-
-    nVars++;
+  nVars++;
 }
 
 
@@ -85,37 +83,34 @@ static void storeVar(const char* name, Value value) {
     varValues[index] = value;
   }
 
-    /* Real variable */
-    else if (varTypes[index] == REAL_TYPE) {
-
-        if (!value.isReal)
-            value = make_real((double)value.value.integer);
-
-        varValues[index] = value;
+  /* Real variable */
+  else if (varTypes[index] == REAL_TYPE) {
+    if (!value.isReal) {
+      value = make_real((double)value.value.integer);
+      varValues[index] = value;
     }
-      /* Boolean variable */
-    else if (varTypes[index] == BOOLEAN_TYPE) {
-
-        if (value.isReal) {
-            yyerror("Cannot assign real value to boolean variable!");
-            return;
-        }
-
-        varValues[index] = value;
+  }
+  
+  /* Boolean variable */
+  else if (varTypes[index] == BOOLEAN_TYPE) {
+    if (value.isReal) {
+      yyerror("Cannot assign real value to boolean variable!");
+      return;
     }
+    varValues[index] = value;
+  }
 }
 
 
 static Value getVar(const char* name) {
+  int index = findVar(name);
 
-    int index = findVar(name);
+  if (index == -1) {
+    yyerror("Variable not declared!");
+    return make_integer(0);
+  }
 
-    if (index == -1) {
-        yyerror("Variable not declared!");
-        return make_integer(0);
-    }
-
-    return varValues[index];
+  return varValues[index];
 }
 
 
@@ -134,26 +129,22 @@ Value eval(Expr* expr) {
 	  result=getVar(expr->attr.variable);
   }
   else if (expr->kind == E_UNARY) {
-	    Value operand = eval(expr->attr.unary.operand);
-
-	    switch (expr->attr.unary.operator) {
-
-		case PLUS:
+	  Value operand = eval(expr->attr.unary.operand);
+	  switch (expr->attr.unary.operator) {
+      case PLUS:
 		    result = operand;
 		    break;
-
-		case MINUS:
+		  case MINUS:
 		    if (operand.isReal) {
-			result = make_real(-operand.value.real);
+			    result = make_real(-operand.value.real);
 		    }
 		    else {
-			result = make_integer(-operand.value.integer);
+			    result = make_integer(-operand.value.integer);
 		    }
 		    break;
-
-		default:
+      default:
 		    yyerror("Unknown unary operator!");
-	    }
+	  }
 	}
   else if (expr->kind == E_OPERATION) {
     Value vLeft = eval(expr->attr.op.left);
@@ -206,14 +197,14 @@ Value eval(Expr* expr) {
 
     switch(op){
       case PLUS: //ja veio com
-	result = make_integer(a + b); 
-	break;
+	      result = make_integer(a + b); 
+	      break;
       case MINUS: //Até mod é novo
-	result = make_integer(a - b);
-	break;
+	      result = make_integer(a - b);
+	      break;
       case TIMES:
-	result = make_integer(a * b);
-	break;
+	      result = make_integer(a * b);
+	      break;
       default: yyerror("Unknown operator!");
     }
   }
@@ -339,30 +330,27 @@ int ceval(Cmd* cmd) {
     Value v = eval(cmd->attr.write.value);
 
     if (v.isReal)
-        printf("%g\n", v.value.real);
+      printf("%g\n", v.value.real);
     else
-        printf("%d\n", v.value.integer);
-}
-else if (cmd->kind == C_READ) {
+      printf("%d\n", v.value.integer);
+  }
+  else if (cmd->kind == C_READ) {
     Value v = getVar(cmd->attr.read.var);
 
     if (v.isReal) {
-        if (scanf("%lf", &v.value.real) != 1)
-            yyerror("Invalid real input!");
+      if (scanf("%lf", &v.value.real) != 1)
+        yyerror("Invalid real input!");
     }
     else {
-        if (scanf("%d", &v.value.integer) != 1)
-            yyerror("Invalid integer input!");
+      if (scanf("%d", &v.value.integer) != 1)
+        yyerror("Invalid integer input!");
     }
 
     storeVar(cmd->attr.read.var, v);
-}
-else if (cmd->kind == C_DECL) {
-    declareVar(
-        cmd->attr.decl.var,
-        cmd->attr.decl.type
-    );
-}
+  }
+  else if (cmd->kind == C_DECL) {
+    declareVar( cmd->attr.decl.var, cmd->attr.decl.type);
+  }
   return 0;
 }
 
@@ -377,8 +365,6 @@ int main(int argc, char** argv) {
   } //  yyin = stdin
   if (yyparse() == 0) {
     printCmd(root);
-    // codigo antigo para debug
-    ceval(root);
   }
   return 0;
 }
