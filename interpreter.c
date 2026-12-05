@@ -2,6 +2,7 @@
 #include <string.h>
 #include "ast.h"
 #include "parser.h"
+#include "semantic.h"
 
 Cmd* root = NULL;
 
@@ -363,8 +364,39 @@ int main(int argc, char** argv) {
       return 1;
     }
   } //  yyin = stdin
-  if (yyparse() == 0) {
+  //if (yyparse() == 0) {
+  //  printCmd(root);
+  //}
+
+  /* Phase 2: Semantic analysis */
+
+  yyparse();
+  
+    SemanticResult *sem = semantic_analyze(root);
+
+    if (sem == NULL) {
+        fprintf(stderr, "Could not allocate semantic result.\n");
+        return 1;
+    }
+
+    if (!sem->success) {
+        fprintf(stderr, "Semantic analysis failed: %zu errors.\n",
+                sem->error_count);
+
+        semantic_result_destroy(sem);
+        return 1;
+    }
+
+    printf("Semantic analysis successful!\n");
+    
+
+    /* Temporary: inspect the AST */
     printCmd(root);
-  }
+
+    //semantic_result_destroy(sem);
+
+
+
+
   return 0;
 }
