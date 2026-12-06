@@ -70,13 +70,14 @@ void emit(Instr* i) {
   code[nCode++] = i; //guarda 1 em code[ncode] e depois inc ncode
 }
 
-static char opSymbol(Opcode op) { //vai facilitar o print e pode ser reaproveitado
+static const char* opSymbol(Opcode op) { //vai facilitar o print e pode ser reaproveitado
   switch (op) {
-    case I_ADD: return '+';
-    case I_SUB: return '-';
-    case I_MUL: return '*';
-    case I_DIV: return '/';
-    default: return '?';
+    case I_ADD: return "+";
+    case I_SUB: return "-";
+    case I_MUL: return "*";
+    case I_DIV: return "div";
+    case I_MOD: return "mod";
+    default: return "?";
   }
 }
 
@@ -104,6 +105,7 @@ void printInstr(Instr* i) {
     case I_SUB:
     case I_MUL:
     case I_DIV:
+    case I_MOD:
       printf("t%ld := t%ld %c t%ld\n", (long) i->arg1, (long) i->arg2,
         opSymbol(i->opcode), (long) i->arg3);
       break;
@@ -470,6 +472,7 @@ static const char* mipsOp(Opcode op) {
     case I_SUB: return "sub";
     case I_MUL: return "mul";
     case I_DIV: return "div";
+    case I_MOD: return "rem";
     default:    return "???";
   }
 }
@@ -526,7 +529,8 @@ void printMIPS(FILE* out, InstrList l, int n) {
       case I_ADD:
       case I_SUB:
       case I_MUL:
-      case I_DIV: {
+      case I_DIV:
+      case I_MOD: {
         const char* dest = writeRegister(&allocation, i->arg1, 0);
         const char* a = readRegister(out, &allocation, i->arg2, 1);
         const char* b = readRegister(out, &allocation, i->arg3, 2);

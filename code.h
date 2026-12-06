@@ -13,6 +13,7 @@ typedef enum {
   I_SUB,     // arg1 := arg2 - arg3
   I_MUL,     // arg1 := arg2 * arg3
   I_DIV,     // arg1 := arg2 / arg3
+  I_MOD,     // arg1 := arg2 mod arg3  (resto da divisao inteira)
   I_LABEL,   // LAB arg1  (define a etiqueta arg1)
   I_JUMP,    // GOTO arg1 (salta para a etiqueta arg1)
   I_COND,    // IF arg1 arg2 arg3 THEN arg4 ELSE arg5   (arg2 e um Relop)

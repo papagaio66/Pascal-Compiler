@@ -16,7 +16,10 @@ static Opcode binOpcode(int op) {
     case PLUS:  return I_ADD;
     case MINUS: return I_SUB;
     case TIMES: return I_MUL;
-    case DIV:   return I_DIV;
+    case DIVI:  return I_DIV;     // div: divisao inteira
+    case MOD:   return I_MOD;     // mod: resto da divisao inteira
+    case DIV:   fail("real division '/' needs real numbers (not supported yet)");
+                break;
     default:    fail("operator not supported by the intermediate code");
   }
   return I_ADD;   // nunca chega aqui (fail termina o programa)
