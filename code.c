@@ -7,8 +7,29 @@ int temp_count = 0, label_count = 0;
 InstrList code;
 int nCode = 0;
 
+// Tipo de cada temporario: 0 = inteiro, 1 = real.
+#define MAX_TEMPS 4096
+static char realTemp[MAX_TEMPS];
+
+static int newTempKind(int isReal) {
+  if (temp_count >= MAX_TEMPS) {
+    fprintf(stderr, "Too many temporaries!\n");
+    exit(1);
+  }
+  realTemp[temp_count] = (char) isReal;
+  return temp_count++;
+}
+
 int newTemp() {
   return temp_count++;
+}
+
+int newTempReal() {
+  return newTempKind(1);
+}
+
+int tempIsReal(Addr t) {
+  return t >= 0 && t < temp_count && realTemp[t];
 }
 
 int newLabel() {
@@ -60,6 +81,16 @@ Instr* mkWrite(Addr src) {
 
 Instr* mkRead(Addr dest) {
   return mkInstr(I_READ, dest, 0, 0, 0, 0);
+}
+
+Instr* mkMoveF(Addr dest, double v) {
+  Instr* i = mkInstr(I_MOVEF, dest, 0, 0, 0, 0);
+  i->real = v;
+  return i;
+}
+
+Instr* mkI2F(Addr dest, Addr src) {
+  return mkInstr(I_I2F, dest, src, 0, 0, 0);
 }
 
 void emit(Instr* i) {

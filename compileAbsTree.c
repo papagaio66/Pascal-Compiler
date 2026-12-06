@@ -10,22 +10,54 @@ static void fail(const char* msg) {
   exit(1);
 }
 
+// Informacao semantica (tipos das expressoes e das variaveis), indicada pelo main.
+static const SemanticResult* sem = NULL;
+
+void compileSetSemantic(const SemanticResult* s) {
+  sem = s;
+}
+
+// Tipo (TYPE_INTEGER ou TYPE_REAL) que a analise semantica calculou para e.
+static Type typeOfExpr(Expr* e) {
+  Type t = semantic_expr_type(sem, e);
+  if (t != TYPE_INTEGER && t != TYPE_REAL)
+    fail("expression without semantic type information");
+  return t;
+}
+
+// Tipo que o valor de e deve ter quando o pai o usa: real se a analise semantica pediu
+// uma conversao para real, senao o proprio tipo de e.
+static Type wantedType(Expr* e) {
+  return semantic_expr_cast_type(sem, e) == TYPE_REAL ? TYPE_REAL : typeOfExpr(e);
+}
+
+// Novo temporario do tipo pedido (inteiro ou real).
+static Addr newTempOf(Type t) {
+  return t == TYPE_REAL ? newTempReal() : newTemp();
+}
+
 // Operador da AST -> opcode aritmético.
-static Opcode binOpcode(int op) {
+static Opcode binOpcode(int op, int isReal) {
   switch (op) {
-    case PLUS:  return I_ADD;
-    case MINUS: return I_SUB;
-    case TIMES: return I_MUL;
-    case DIVI:  return I_DIV;     // div: divisao inteira
-    case MOD:   return I_MOD;     // mod: resto da divisao inteira
-    case DIV:   fail("real division '/' needs real numbers (not supported yet)");
-                break;
+    case PLUS:  return isReal ? I_FADD : I_ADD;
+    case MINUS: return isReal ? I_FSUB : I_SUB;
+    case TIMES: return isReal ? I_FMUL : I_MUL;
+    case DIV:                                           // "/": divisao real
+      if (!isReal) fail("real division '/' with an integer result");
+      return I_FDIV;
+    case DIVI:                                          // div: divisao inteira
+      if (isReal) fail("div needs integer operands");
+      return I_DIV;
+    case MOD:                                           // mod: resto da divisao inteira
+      if (isReal) fail("mod needs integer operands");
+      return I_MOD;
     default:    fail("operator not supported by the intermediate code");
   }
   return I_ADD;   // nunca chega aqui (fail termina o programa)
 }
 
 // Cada variavel do programa fica num temporario fixo (criado no primeiro uso).
+// inteiro ou real conforme o tipo declarado (boolean usa um temporario inteiro).
 #define MAX_VARS 100
 static char* varNames[MAX_VARS];
 static Addr varTemps[MAX_VARS];
@@ -35,8 +67,10 @@ static Addr varTemp(const char* name) {
   for (int i = 0; i < nVars; i++)
     if (strcmp(varNames[i], name) == 0) return varTemps[i];
   if (nVars >= MAX_VARS) fail("too many variables");
+  const Symbol* sym = sem ? symbol_table_lookup(&sem->symbols, name) : NULL;
+  if (sym == NULL) fail("variable without semantic information");
   varNames[nVars] = strdup(name);
-  varTemps[nVars] = newTemp();
+  varTemps[nVars] = newTempOf(sym->type == TYPE_REAL ? TYPE_REAL : TYPE_INTEGER);
   return varTemps[nVars++];
 }
 
@@ -74,7 +108,7 @@ static void transExp(Expr* e, Addr dest) {
       break;
 
     case E_OPERATION: {
-      Opcode opc = binOpcode(e->attr.op.operator);
+      Opcode opc = binOpcode(e->attr.op.operator, typeOfExpr(e) == TYPE_REAL);
       Addr t1 = newTemp();
       Addr t2 = newTemp();
       transExp(e->attr.op.left, t1);

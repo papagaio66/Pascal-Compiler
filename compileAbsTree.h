@@ -3,6 +3,11 @@
 #define COMPILE_H
 #include "ast.h"
 #include "code.h"
+#include "semantic.h"
+
+// Indica o resultado da analise semantica (tipos das expressoes e das variaveis, conversoes
+// int -> real). Tem de ser chamada antes de compilar.
+void compileSetSemantic(const SemanticResult* sem);
 
 // Gera em code[] as instruções que calculam e.
 // Devolve o número do temporário onde fica o valor da expressão.

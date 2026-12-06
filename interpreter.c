@@ -388,6 +388,7 @@ int main(int argc, char** argv) {
   printCmd(root);
 
   /* Phase 3: Intermediate code generation */
+  compileSetSemantic(sem);
   compileCmd(root);
   printf("\nIntermediate code:\n");
   printListIntrs(code, nCode);
