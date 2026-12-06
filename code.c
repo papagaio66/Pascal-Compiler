@@ -138,8 +138,9 @@ void printInstr(Instr* i) {
       printf("t%ld := %ld\n", (long) i->arg1, (long) i->arg2);
       break;
     case I_MOVEF:
-      printf("t%ld := %g%s\n", (long) i->arg1, i->real,
-        (i->real == (long) i->real) ? ".0" : "");
+      //printf("t%ld := %g%s\n", (long) i->arg1, i->real,
+        //(i->real == (long) i->real) ? ".0" : "");
+	printf("t%ld := %.17g\n", (long)i->arg1, i->real);
       break;
     case I_I2F:
       printf("t%ld := real(t%ld)\n", (long) i->arg1, (long) i->arg2);
