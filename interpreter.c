@@ -392,6 +392,8 @@ int main(int argc, char** argv) {
   printf("\nIntermediate code:\n");
   printListIntrs(code, nCode);
 
+  return 0;
+
   /* Phase 4: MIPS code (second argument = output file, default out.s) */
   const char* outName = (argc > 1) ? argv[1] : "out.s";
   FILE* out = fopen(outName, "w");
