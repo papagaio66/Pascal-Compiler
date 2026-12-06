@@ -12,10 +12,12 @@ typedef enum {
   I_ADD,     // arg1 := arg2 + arg3   (temp := temp + temp)
   I_SUB,     // arg1 := arg2 - arg3
   I_MUL,     // arg1 := arg2 * arg3
-  I_DIV,      // arg1 := arg2 / arg3
+  I_DIV,     // arg1 := arg2 / arg3
   I_LABEL,   // LAB arg1  (define a etiqueta arg1)
   I_JUMP,    // GOTO arg1 (salta para a etiqueta arg1)
-  I_COND     // IF arg1 arg2 arg3 THEN arg4 ELSE arg5   (arg2 e um Relop)
+  I_COND,    // IF arg1 arg2 arg3 THEN arg4 ELSE arg5   (arg2 e um Relop)
+  I_WRITE,   // WRITE arg1            (escreve o inteiro em arg1 e muda de linha)
+  I_READ     // READ arg1             (le um inteiro para arg1)
 } Opcode;    //para cada tipo de Instrucao
 
 typedef enum { 
@@ -45,6 +47,8 @@ Instr* mkOp(Opcode op, Addr dest, Addr a, Addr b);     // dest := a op b
 Instr* mkLabel(Addr label);                             // LAB label
 Instr* mkJump(Addr label);                             // GOTO label
 Instr* mkCond(Addr a, Relop rel, Addr b, Addr lt, Addr lf);// IF a rel b THEN lt ELSE lf
+Instr* mkWrite(Addr src);                              // WRITE src
+Instr* mkRead(Addr dest);                              // READ dest
 
 void printInstr(Instr* i);
 void printListIntrs(InstrList lst, int n); //imprime as n primeiras instruções de l

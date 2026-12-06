@@ -232,9 +232,12 @@ void compileCmd(Cmd* c) {
       break;
     }
 
-    case C_WRITE:
-    case C_READ:
-      fail("write/read are not supported by the intermediate code yet");
+    case C_WRITE:                                       // write(expr)
+      emit(mkWrite(compileExp(c->attr.write.value)));
+      break;
+
+    case C_READ:                                        // read(var)
+      emit(mkRead(varTemp(c->attr.read.var)));
       break;
   }
 }

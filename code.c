@@ -54,6 +54,14 @@ Instr* mkCond(Addr a, Relop rel, Addr b, Addr lt, Addr lf) {
   return mkInstr(I_COND, a, (Addr) rel, b, lt, lf);
 }
 
+Instr* mkWrite(Addr src) {
+  return mkInstr(I_WRITE, src, 0, 0, 0, 0);
+}
+
+Instr* mkRead(Addr dest) {
+  return mkInstr(I_READ, dest, 0, 0, 0, 0);
+}
+
 void emit(Instr* i) {
   if (nCode >= MAX_INSTRUCTIONS) {
     fprintf(stderr, "Code buffer full\n");
@@ -108,6 +116,12 @@ void printInstr(Instr* i) {
     case I_COND:
       printf("IF t%ld %s t%ld THEN L%ld ELSE L%ld\n", (long) i->arg1,
         relSymbol((Relop) i->arg2), (long) i->arg3, (long) i->arg4, (long) i->arg5);
+      break;
+    case I_WRITE:
+      printf("WRITE t%ld\n", (long) i->arg1);
+      break;
+    case I_READ:
+      printf("READ t%ld\n", (long) i->arg1);
       break;
     default:
       printf("Unknown instruction!\n");
@@ -214,6 +228,13 @@ void printMIPS(FILE* out, InstrList l, int n) {
         }
         break;
       }
+      case I_WRITE:                                          // print_int + mudanca de linha
+        fprintf(out, "\tmove $a0, %s\n\tli $v0, 1\n\tsyscall\n", regName(i->arg1));
+        fprintf(out, "\tli $a0, 10\n\tli $v0, 11\n\tsyscall\n");
+        break;
+      case I_READ:                                           // read_int
+        fprintf(out, "\tli $v0, 5\n\tsyscall\n\tmove %s, $v0\n", regName(i->arg1));
+        break;
       default:
         fprintf(out, "\t# unknown instruction\n");
     }
