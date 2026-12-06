@@ -37,23 +37,16 @@ typedef struct {
     SemanticResult *result;
 } SemanticContext;
 
-static void semantic_error(SemanticContext *context, const char *message)
-{
-    if (context == NULL || context->result == NULL)
-        return;
+static void semantic_error (SemanticContext *context, const char *message) {
+  if (context == NULL || context->result == NULL) return;
 
-    fprintf(stderr, "Semantic error: %s\n", message);
-    context->result->error_count++;
+  fprintf(stderr, "Semantic error: %s\n", message);
+  context->result->error_count++;
 }
 
-static void semantic_error_name(
-    SemanticContext *context,
-    const char *prefix,
-    const char *name
-)
-{
-    size_t needed;
-    char *message;
+static void semantic_error_name ( SemanticContext *context, const char *prefix, const char *name) {
+  size_t needed;
+  char *message;
 
     if (name == NULL)
         name = "<null>";
@@ -81,10 +74,9 @@ static Type declaration_type_from_parser_token(int parser_type)
     if (parser_type == REAL_TYPE)
         return TYPE_REAL;
 
-    /*
-     * Boolean declarations are deliberately not handled in this
-     * expression-only version.
-     */
+    if (parser_type == BOOLEAN_TYPE)
+        return TYPE_BOOLEAN;
+
     return TYPE_ERROR;
 }
 
@@ -396,6 +388,103 @@ static Type check_expr(
     return result_type;
 }
 
+
+/*
+ * Type-checks a boolean expression. Returns TYPE_BOOLEAN when it is valid and
+ * TYPE_ERROR otherwise (the error has already been reported).
+ */
+static Type check_bool(
+    SemanticContext *context,
+    BoolExpr *expr
+)
+{
+    if (expr == NULL) {
+        semantic_error(context, "null boolean expression in AST");
+        return TYPE_ERROR;
+    }
+
+    switch (expr->kind) {
+        case BE_BOOLEAN:
+            return TYPE_BOOLEAN;
+
+        case BE_VARIABLE: {
+            Symbol *symbol = lookup_variable(
+                context,
+                expr->attr.variable
+            );
+
+            if (symbol == NULL)
+                return TYPE_ERROR;
+
+            if (symbol->type != TYPE_BOOLEAN) {
+                semantic_error_name(
+                    context,
+                    "non-boolean variable used as a boolean expression: '",
+                    symbol->name
+                );
+                return TYPE_ERROR;
+            }
+
+            return TYPE_BOOLEAN;
+        }
+
+        case BE_INNER:
+            return check_bool(context, expr->attr.inner);
+
+        case BE_GATES: {
+            /* Check both operands so that all errors are reported. */
+            Type left_type = check_bool(context, expr->attr.gate.left);
+            Type right_type = check_bool(context, expr->attr.gate.right);
+
+            if (left_type == TYPE_ERROR || right_type == TYPE_ERROR)
+                return TYPE_ERROR;
+
+            return TYPE_BOOLEAN;
+        }
+
+        case BE_COMPARE: {
+            Type left_type = check_expr(context, expr->attr.comp.left);
+            Type right_type = check_expr(context, expr->attr.comp.right);
+
+            if (left_type == TYPE_ERROR || right_type == TYPE_ERROR)
+                return TYPE_ERROR;
+
+            if (!type_is_numeric(left_type) ||
+                !type_is_numeric(right_type)) {
+                semantic_error(
+                    context,
+                    "comparison requires numeric operands"
+                );
+                return TYPE_ERROR;
+            }
+
+            /*
+             * Mixed comparison: the integer side is converted to real.
+             */
+            if (left_type != right_type) {
+                if (left_type == TYPE_INTEGER)
+                    require_expr_conversion(
+                        context->result,
+                        expr->attr.comp.left,
+                        TYPE_REAL
+                    );
+                else
+                    require_expr_conversion(
+                        context->result,
+                        expr->attr.comp.right,
+                        TYPE_REAL
+                    );
+            }
+
+            return TYPE_BOOLEAN;
+        }
+
+        default:
+            semantic_error(context, "unknown boolean expression node kind");
+            return TYPE_ERROR;
+    }
+}
+
 static void check_declaration(
     SemanticContext *context,
     Cmd *command
@@ -453,6 +542,20 @@ static void check_assignment(
     if (target == NULL || expression_type == TYPE_ERROR)
         return;
 
+    if (target->type == TYPE_BOOLEAN) {
+        semantic_error_name(
+            context,
+            "cannot assign a numeric expression to boolean variable '",
+            target->name
+        );
+        return;
+    }
+
+    if (!type_is_numeric(expression_type)) {
+        semantic_error(context, "assignment requires a numeric expression");
+        return;
+    }
+
     /*
      * INTEGER <- REAL is rejected.
      * REAL <- INTEGER is accepted and annotated with a conversion.
@@ -483,6 +586,91 @@ static void check_assignment(
     );
 }
 
+static void check_bool_assignment(
+    SemanticContext *context,
+    Cmd *command
+)
+{
+    Symbol *target;
+    Type expression_type;
+
+    target = lookup_variable(
+        context,
+        command->attr.boolassign.var
+    );
+
+    expression_type = check_bool(
+        context,
+        command->attr.boolassign.value
+    );
+
+    if (target == NULL || expression_type == TYPE_ERROR)
+        return;
+
+    if (target->type != TYPE_BOOLEAN) {
+        semantic_error_name(
+            context,
+            "cannot assign a boolean expression to non-boolean variable '",
+            target->name
+        );
+        return;
+    }
+
+    record_assignment(
+        context->result,
+        command,
+        target->id
+    );
+}
+
+static void check_read(
+    SemanticContext *context,
+    Cmd *command
+)
+{
+    Symbol *target;
+
+    target = lookup_variable(
+        context,
+        command->attr.read.var
+    );
+
+    if (target == NULL)
+        return;
+
+    if (!type_is_numeric(target->type)) {
+        semantic_error_name(
+            context,
+            "cannot read into non-numeric variable '",
+            target->name
+        );
+        return;
+    }
+
+    record_assignment(
+        context->result,
+        command,
+        target->id
+    );
+}
+
+static void check_write(
+    SemanticContext *context,
+    Cmd *command
+)
+{
+    Type expression_type = check_expr(
+        context,
+        command->attr.write.value
+    );
+
+    if (expression_type == TYPE_ERROR)
+        return;
+
+    if (!type_is_numeric(expression_type))
+        semantic_error(context, "WRITE requires a numeric expression");
+}
+
 /*
  * The current parser builds declarations and statements as C_COMMANDS
  * sequences. Visiting left before right preserves source order, which is
@@ -510,14 +698,38 @@ static void check_command(
             check_assignment(context, command);
             break;
 
-        /*
-         * Deliberately excluded from this first implementation:
-         * Boolean commands, IF, WHILE, READ and WRITE.
-         */
+        case C_BOOLASSIGN:
+            check_bool_assignment(context, command);
+            break;
+
+        case C_IFTHEN:
+            check_bool(context, command->attr.ifthen.cond);
+            check_command(context, command->attr.ifthen.thenCmd);
+            break;
+
+        case C_IFELSE:
+            check_bool(context, command->attr.ifelse.cond);
+            check_command(context, command->attr.ifelse.thenCmd);
+            check_command(context, command->attr.ifelse.elseCmd);
+            break;
+
+        case C_WHILE:
+            check_bool(context, command->attr.loop.cond);
+            check_command(context, command->attr.loop.thenCmd);
+            break;
+
+        case C_READ:
+            check_read(context, command);
+            break;
+
+        case C_WRITE:
+            check_write(context, command);
+            break;
+
         default:
             semantic_error(
                 context,
-                "command kind is outside the expression-only semantic analyser"
+                "unknown command node kind"
             );
             break;
     }

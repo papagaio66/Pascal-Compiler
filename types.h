@@ -12,7 +12,8 @@ typedef enum Type {
     TYPE_UNCHECKED = 0,
     TYPE_ERROR,
     TYPE_INTEGER,
-    TYPE_REAL
+    TYPE_REAL,
+    TYPE_BOOLEAN
 } Type;
 
 const char *type_name(Type type);
