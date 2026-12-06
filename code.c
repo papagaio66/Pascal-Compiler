@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "code.h"
+#define MAX_TEMPS 8192
 
 int temp_count = 0, label_count = 0;
 
@@ -9,7 +10,7 @@ InstrList code;
 int nCode = 0;
 
 // Tipo de cada temporario: 0 = inteiro, 1 = real.
-#define MAX_TEMPS 4096
+
 static char realTemp[MAX_TEMPS];
 
 static int newTempKind(int isReal) {

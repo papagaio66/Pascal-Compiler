@@ -1,7 +1,10 @@
 	.text
 	.globl main
 main:
-	addiu $sp, $sp, -40
+	addiu $sp, $sp, -48
+	addiu $fp, $sp, 7
+	srl $fp, $fp, 3
+	sll $fp, $fp, 3
 	li $v0, 5
 	syscall
 	move $s7, $v0
@@ -29,23 +32,23 @@ main:
 	li $v0, 5
 	syscall
 	move $t7, $v0
-	sw $t7, 0($sp)
+	sw $t7, 0($fp)
 	li $v0, 5
 	syscall
 	move $t7, $v0
-	sw $t7, 8($sp)
+	sw $t7, 8($fp)
 	li $v0, 5
 	syscall
 	move $t7, $v0
-	sw $t7, 16($sp)
+	sw $t7, 16($fp)
 	li $v0, 5
 	syscall
 	move $t7, $v0
-	sw $t7, 24($sp)
+	sw $t7, 24($fp)
 	li $v0, 5
 	syscall
 	move $t7, $v0
-	sw $t7, 32($sp)
+	sw $t7, 32($fp)
 	li $v0, 5
 	syscall
 	move $s0, $v0
@@ -123,7 +126,7 @@ main:
 	li $a0, 10
 	li $v0, 11
 	syscall
-	lw $t8, 0($sp)
+	lw $t8, 0($fp)
 	move $t0, $t8
 	move $a0, $t0
 	li $v0, 1
@@ -131,7 +134,7 @@ main:
 	li $a0, 10
 	li $v0, 11
 	syscall
-	lw $t8, 8($sp)
+	lw $t8, 8($fp)
 	move $t0, $t8
 	move $a0, $t0
 	li $v0, 1
@@ -139,7 +142,7 @@ main:
 	li $a0, 10
 	li $v0, 11
 	syscall
-	lw $t8, 16($sp)
+	lw $t8, 16($fp)
 	move $t0, $t8
 	move $a0, $t0
 	li $v0, 1
@@ -147,7 +150,7 @@ main:
 	li $a0, 10
 	li $v0, 11
 	syscall
-	lw $t8, 24($sp)
+	lw $t8, 24($fp)
 	move $t0, $t8
 	move $a0, $t0
 	li $v0, 1
@@ -155,7 +158,7 @@ main:
 	li $a0, 10
 	li $v0, 11
 	syscall
-	lw $t8, 32($sp)
+	lw $t8, 32($fp)
 	move $t0, $t8
 	move $a0, $t0
 	li $v0, 1

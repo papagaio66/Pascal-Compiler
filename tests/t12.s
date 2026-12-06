@@ -1,19 +1,22 @@
 	.text
 	.globl main
 main:
-	addiu $sp, $sp, -40
+	addiu $sp, $sp, -48
+	addiu $fp, $sp, 7
+	srl $fp, $fp, 3
+	sll $fp, $fp, 3
 	li $t1, 1
 	li $t0, 2
 	li $t7, 3
-	sw $t7, 0($sp)
+	sw $t7, 0($fp)
 	li $t7, 4
-	sw $t7, 8($sp)
+	sw $t7, 8($fp)
 	li $t7, 5
-	sw $t7, 16($sp)
+	sw $t7, 16($fp)
 	li $t7, 6
-	sw $t7, 24($sp)
+	sw $t7, 24($fp)
 	li $t7, 7
-	sw $t7, 32($sp)
+	sw $t7, 32($fp)
 	li $s7, 8
 	li $s6, 9
 	li $s5, 10
@@ -30,19 +33,19 @@ main:
 	move $t1, $t1
 	move $t0, $t0
 	add $t0, $t1, $t0
-	lw $t8, 0($sp)
+	lw $t8, 0($fp)
 	move $t1, $t8
 	add $t0, $t0, $t1
-	lw $t8, 8($sp)
+	lw $t8, 8($fp)
 	move $t1, $t8
 	add $t0, $t0, $t1
-	lw $t8, 16($sp)
+	lw $t8, 16($fp)
 	move $t1, $t8
 	add $t0, $t0, $t1
-	lw $t8, 24($sp)
+	lw $t8, 24($fp)
 	move $t1, $t8
 	add $t0, $t0, $t1
-	lw $t8, 32($sp)
+	lw $t8, 32($fp)
 	move $t1, $t8
 	add $t1, $t0, $t1
 	move $t0, $s7

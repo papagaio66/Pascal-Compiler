@@ -3,7 +3,7 @@
 #define CODE_H
 #include <stdio.h>  //FILE (printMIPS)
 #include <stdint.h> //Para o intptr
-#define MAX_INSTRUCTIONS 1000
+#define MAX_INSTRUCTIONS 5000
 
 typedef intptr_t Addr; //inteiro com tamanho suficiente para guardar um apontador
 
