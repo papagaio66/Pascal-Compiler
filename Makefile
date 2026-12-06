@@ -34,11 +34,11 @@ clean:
 	rm -f $(PROGRAM) $(OBJS) $(INTERM) out.s
 
 test:
-	$(PROGRAM) ./tests/t6.txt
+	$(PROGRAM) ./tests/t14.txt
 
 # corre todos os testes (um erro num teste nao interrompe os seguintes)
 testall: $(PROGRAM)
-	@for n in 1 2 3 4 5 6 7 8 9 10; do \
+	@for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do \
 	  echo "=================== tests/t$$n.txt"; \
 	  $(PROGRAM) ./tests/t$$n.txt tests/t$$n.s; echo "[exit $$?]"; \
 	done

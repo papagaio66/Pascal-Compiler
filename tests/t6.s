@@ -1,12 +1,12 @@
 	.text
 	.globl main
 main:
-	li $t1, 3
-	li $t3, 2
-	li $t5, 1
-	li $t6, 2
-	add $t4, $t5, $t6
-	mul $t2, $t3, $t4
-	add $t0, $t1, $t2
+	li $t3, 3
+	li $t2, 2
+	li $t1, 1
+	li $t0, 2
+	add $t0, $t1, $t0
+	mul $t0, $t2, $t0
+	add $t0, $t3, $t0
 	li $v0, 10
 	syscall

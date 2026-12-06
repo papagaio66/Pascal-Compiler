@@ -1,6 +1,7 @@
 // Codigo intermedio de tres enderecos
 #ifndef CODE_H
 #define CODE_H
+#include <stdio.h>  //FILE (printMIPS)
 #include <stdint.h> //Para o intptr
 #define MAX_INSTRUCTIONS 1000
 

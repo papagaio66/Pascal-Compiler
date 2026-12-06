@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "ast.h"
 #include "parser.h"   // tokens PLUS, MINUS, TIMES, DIV, ...
 #include "code.h"
@@ -74,7 +75,24 @@ static Addr varTemp(const char* name) {
   return varTemps[nVars++];
 }
 
+static void transExp(Expr* e, Addr dest);
+
+// Gera o codigo de e num temporario novo, ja do tipo que o pai precisa: se a analise
+// semantica pediu uma conversao int -> real, acrescenta I2F e devolve o temporario real.
+static Addr operand(Expr* e) {
+  Type own = typeOfExpr(e);
+  Addr v = newTempOf(own);
+  transExp(e, v);
+  if (own == TYPE_INTEGER && wantedType(e) == TYPE_REAL) {
+    Addr r = newTempReal();
+    emit(mkI2F(r, v));
+    return r;
+  }
+  return v;
+}
+
 // Gera o código de e de modo a que o valor fique no temporário dest.
+// dest tem de ser do tipo proprio de e (inteiro ou real); conversoes: ver operand().
 // dest é um atributo herdado; as instruções são acrescentadas com emit.
 static void transExp(Expr* e, Addr dest) {
   if (e == 0)
@@ -86,7 +104,7 @@ static void transExp(Expr* e, Addr dest) {
       break;
 
     case E_REAL:
-      fail("real numbers not supported by the intermediate code");
+      emit(mkMoveF(dest, e->attr.real));
       break;
 
     case E_VARIABLE:
@@ -96,12 +114,13 @@ static void transExp(Expr* e, Addr dest) {
     case E_UNARY:
       if (e->attr.unary.operator == PLUS) {
         transExp(e->attr.unary.operand, dest);          // +e  ==  e
-      } else if (e->attr.unary.operator == MINUS) {     // -e  ==  0 - e
-        Addr t1 = newTemp();
-        Addr t2 = newTemp();
-        emit(mkMoveI(t1, 0));
+      } else if (e->attr.unary.operator == MINUS) {     // -e  ==  0 - e  (0.0 - e se real)
+        int isReal = typeOfExpr(e) == TYPE_REAL;
+        Addr t1 = newTempOf(isReal ? TYPE_REAL : TYPE_INTEGER);
+        Addr t2 = newTempOf(isReal ? TYPE_REAL : TYPE_INTEGER);
+        emit(isReal ? mkMoveF(t1, 0.0) : mkMoveI(t1, 0));
         transExp(e->attr.unary.operand, t2);
-        emit(mkOp(I_SUB, dest, t1, t2));
+        emit(mkOp(isReal ? I_FSUB : I_SUB, dest, t1, t2));
       } else {
         fail("unknown unary operator");
       }
@@ -109,10 +128,8 @@ static void transExp(Expr* e, Addr dest) {
 
     case E_OPERATION: {
       Opcode opc = binOpcode(e->attr.op.operator, typeOfExpr(e) == TYPE_REAL);
-      Addr t1 = newTemp();
-      Addr t2 = newTemp();
-      transExp(e->attr.op.left, t1);
-      transExp(e->attr.op.right, t2);
+      Addr t1 = operand(e->attr.op.left);     // ja convertido para real se preciso
+      Addr t2 = operand(e->attr.op.right);
       emit(mkOp(opc, dest, t1, t2));
       break;
     }
@@ -143,10 +160,8 @@ void compileBool(BoolExpr* e, Addr lt, Addr lf) {
       break;
 
     case BE_COMPARE: {                                  // e1 relop e2
-      Addr t1 = newTemp();
-      Addr t2 = newTemp();
-      transExp(e->attr.comp.left, t1);
-      transExp(e->attr.comp.right, t2);
+      Addr t1 = operand(e->attr.comp.left);   // int vs real: o lado inteiro e convertido
+      Addr t2 = operand(e->attr.comp.right);
       emit(mkCond(t1, relopOf(e->attr.comp.operator), t2, lt, lf));
       break;
     }
@@ -193,7 +208,7 @@ void compileBool(BoolExpr* e, Addr lt, Addr lf) {
 }
 
 Addr compileExp(Expr* e) {
-  Addr dest = newTemp();
+  Addr dest = newTempOf(typeOfExpr(e));
   transExp(e, dest);
   return dest;
 }
@@ -208,9 +223,15 @@ void compileCmd(Cmd* c) {
     case C_DECL:                                        // declaracao: nao gera codigo
       break;
 
-    case C_ASSIGN:                                      // var := expr
-      transExp(c->attr.assign.value, varTemp(c->attr.assign.var));
+    case C_ASSIGN: {                                    // var := expr
+      Addr v = varTemp(c->attr.assign.var);
+      Expr* val = c->attr.assign.value;
+      if (wantedType(val) == typeOfExpr(val))
+        transExp(val, v);                               // mesmo tipo: calcula direto na variavel
+      else
+        emit(mkMove(v, operand(val)));                  // real := inteiro: I2F e depois move
       break;
+    }
 
     case C_BOOLASSIGN: {                                // var := bexpr   (guarda 1 ou 0)
       Addr lt = newLabel();

@@ -88,10 +88,9 @@ static void storeVar(const char* name, Value value) {
 
   /* Real variable */
   else if (varTypes[index] == REAL_TYPE) {
-    if (!value.isReal) {
+    if (!value.isReal)
       value = make_real((double)value.value.integer);
-      varValues[index] = value;
-    }
+    varValues[index] = value;   // guarda sempre (antes so guardava quando vinha inteiro)
   }
   
   /* Boolean variable */

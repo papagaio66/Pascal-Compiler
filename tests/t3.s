@@ -1,43 +1,68 @@
 	.text
 	.globl main
 main:
-	li $t0, 5
-	li $t1, 10
-	move $t2, $t0
-	move $t3, $t1
-	bge $t2, $t3, L1
+	li $t4, 5
+	li $t3, 10
+	move $t1, $t4
+	move $t0, $t3
+	bge $t1, $t0, L1
 L0:
-	li $t4, 1
+	li $t2, 1
 	j L2
 L1:
-	li $t4, 2
+	li $t2, 2
 L2:
-	move $t5, $t0
-	move $t6, $t1
-	bne $t5, $t6, L4
+	move $t1, $t4
+	move $t0, $t3
+	bne $t1, $t0, L4
 L3:
-	li $t4, 3
+	li $t2, 3
 L4:
-	move $t7, $t0
-	li $s0, 0
-	ble $t7, $s0, L6
+	move $t1, $t4
+	li $t0, 0
+	ble $t1, $t0, L6
 L7:
-	move $s1, $t1
-	li $s2, 0
-	ble $s1, $s2, L6
+	move $t1, $t3
+	li $t0, 0
+	ble $t1, $t0, L6
 L5:
-	li $t4, 4
+	li $t2, 4
 L6:
-	move $s3, $t0
-	move $s4, $t1
-	ble $s3, $s4, L8
+	move $t1, $t4
+	move $t0, $t3
+	ble $t1, $t0, L8
 L10:
-	move $s5, $t0
-	li $s6, 0
-	bne $s5, $s6, L9
+	move $t1, $t4
+	li $t0, 0
+	bne $t1, $t0, L9
 L8:
-	move $s7, $t4
-	li $t8, 1
-	add $t4, $s7, $t8
+	move $t1, $t2
+	li $t0, 1
+	add $t2, $t1, $t0
 L9:
-	move $t9, $t0
+	move $t1, $t4
+	li $t0, 5
+	beq $t1, $t0, L12
+L11:
+	move $t1, $t3
+	li $t0, 10
+	bne $t1, $t0, L14
+L13:
+	li $t2, 100
+	j L15
+L14:
+	li $t2, 200
+L15:
+L12:
+	j L16
+L16:
+	move $t1, $t2
+	li $t0, 1
+	add $t2, $t1, $t0
+L17:
+	j L19
+L18:
+	li $t2, 0
+L19:
+	li $v0, 10
+	syscall

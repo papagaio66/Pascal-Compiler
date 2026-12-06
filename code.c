@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "code.h"
 
 int temp_count = 0, label_count = 0;
@@ -21,7 +22,7 @@ static int newTempKind(int isReal) {
 }
 
 int newTemp() {
-  return temp_count++;
+  return newTempKind(0);
 }
 
 int newTempReal() {
@@ -108,6 +109,10 @@ static const char* opSymbol(Opcode op) { //vai facilitar o print e pode ser reap
     case I_MUL: return "*";
     case I_DIV: return "div";
     case I_MOD: return "mod";
+    case I_FADD: return "+.";
+    case I_FSUB: return "-.";
+    case I_FMUL: return "*.";
+    case I_FDIV: return "/.";
     default: return "?";
   }
 }
@@ -132,11 +137,22 @@ void printInstr(Instr* i) {
     case I_MOVEI:
       printf("t%ld := %ld\n", (long) i->arg1, (long) i->arg2);
       break;
+    case I_MOVEF:
+      printf("t%ld := %g%s\n", (long) i->arg1, i->real,
+        (i->real == (long) i->real) ? ".0" : "");
+      break;
+    case I_I2F:
+      printf("t%ld := real(t%ld)\n", (long) i->arg1, (long) i->arg2);
+      break;
     case I_ADD:
     case I_SUB:
     case I_MUL:
     case I_DIV:
     case I_MOD:
+    case I_FADD:
+    case I_FSUB:
+    case I_FMUL:
+    case I_FDIV:
       printf("t%ld := t%ld %s t%ld\n", (long) i->arg1, (long) i->arg2,
         opSymbol(i->opcode), (long) i->arg3);
       break;
@@ -187,6 +203,17 @@ static const char* mipsRegisters[NREGS] = {
 
 static const char* scratchRegisters[NSCRATCH] = { "$t7", "$t8", "$t9" };
 
+/* Reais (precisao dupla): registos pares do coprocessador 1. $f0 (READ) e $f12 (WRITE)
+ * ficam livres para as syscalls; $f26, $f28, $f30 sao scratch para valores em spill. */
+#define NFREGS 11
+static const char* fpRegisters[NFREGS] = {
+  "$f2", "$f4", "$f6", "$f8", "$f10", "$f14",
+  "$f16", "$f18", "$f20", "$f22", "$f24"
+};
+static const char* fpScratch[NSCRATCH] = { "$f26", "$f28", "$f30" };
+#define MAXREGS 15
+#define SLOT 8   /* cada slot de spill tem 8 bytes (cabe um double) */
+
 typedef struct {
   int* colour;       /* physical register index, or NO_REGISTER if spilled */
   int* spillSlot;    /* stack slot index, or NO_REGISTER if not spilled */
@@ -227,6 +254,12 @@ static void instructionUsesDefs(const Instr* instruction,
       *hasDefinition = 1;
       break;
     case I_MOVEI:
+    case I_MOVEF:
+      *definition = instruction->arg1;
+      *hasDefinition = 1;
+      break;
+    case I_I2F:
+      uses[(*useCount)++] = instruction->arg2;
       *definition = instruction->arg1;
       *hasDefinition = 1;
       break;
@@ -235,6 +268,10 @@ static void instructionUsesDefs(const Instr* instruction,
     case I_MUL:
     case I_DIV:
     case I_MOD:
+    case I_FADD:
+    case I_FSUB:
+    case I_FMUL:
+    case I_FDIV:
       uses[(*useCount)++] = instruction->arg2;
       uses[(*useCount)++] = instruction->arg3;
       *definition = instruction->arg1;
@@ -261,6 +298,7 @@ static void instructionUsesDefs(const Instr* instruction,
 
 static void addInterferenceEdge(unsigned char* graph, int count, int a, int b) {
   if (a == b) return;
+  if (tempIsReal(a) != tempIsReal(b)) return;   /* inteiros e reais usam bancos de registos diferentes */
   graph[(size_t)a * (size_t)count + (size_t)b] = 1;
   graph[(size_t)b * (size_t)count + (size_t)a] = 1;
 }
@@ -408,7 +446,7 @@ static RegisterAllocation allocateRegisters(InstrList instructions, int count) {
       for (int other = 0; other < nt; ++other)
         if (!removed[other] && graph[(size_t)t * (size_t)nt + (size_t)other])
           ++degree;
-      if (degree < NREGS) {
+      if (degree < (tempIsReal(t) ? NFREGS : NREGS)) {
         candidate = t;
         break;
       }
@@ -425,7 +463,8 @@ static RegisterAllocation allocateRegisters(InstrList instructions, int count) {
 
   while (stackSize > 0) {
     int t = stack[--stackSize];
-    unsigned char usedColours[NREGS] = { 0 };
+    unsigned char usedColours[MAXREGS] = { 0 };
+    int limit = tempIsReal(t) ? NFREGS : NREGS;
 
     for (int other = 0; other < nt; ++other) {
       if (graph[(size_t)t * (size_t)nt + (size_t)other] &&
@@ -435,10 +474,10 @@ static RegisterAllocation allocateRegisters(InstrList instructions, int count) {
     }
 
     int colour;
-    for (colour = 0; colour < NREGS; ++colour)
+    for (colour = 0; colour < limit; ++colour)
       if (!usedColours[colour]) break;
 
-    if (colour < NREGS) {
+    if (colour < limit) {
       result.colour[t] = colour;
     } else {
       result.spillSlot[t] = result.spillCount++;
@@ -459,7 +498,7 @@ static int stackOffset(const RegisterAllocation* allocation, Addr temp) {
   if (!validTemp(temp, allocation->temporaryCount) ||
       allocation->spillSlot[(int)temp] == NO_REGISTER)
     allocationError("requested stack slot for a non-spilled temporary");
-  return allocation->spillSlot[(int)temp] * 4;
+  return allocation->spillSlot[(int)temp] * SLOT;
 }
 
 /* Resolve a virtual temporary to a physical register, loading it if spilled. */
@@ -469,15 +508,17 @@ static const char* readRegister(FILE* out, const RegisterAllocation* allocation,
     allocationError("invalid temporary while emitting MIPS");
 
   int id = (int)temp;
+  int real = tempIsReal(temp);
   if (allocation->colour[id] != NO_REGISTER)
-    return mipsRegisters[allocation->colour[id]];
+    return real ? fpRegisters[allocation->colour[id]] : mipsRegisters[allocation->colour[id]];
 
   if (scratchIndex < 0 || scratchIndex >= NSCRATCH)
     allocationError("not enough scratch registers for spilled operands");
 
-  fprintf(out, "\tlw %s, %d($sp)\n", scratchRegisters[scratchIndex],
+  const char* scratch = real ? fpScratch[scratchIndex] : scratchRegisters[scratchIndex];
+  fprintf(out, "\t%s %s, %d($sp)\n", real ? "l.d" : "lw", scratch,
           stackOffset(allocation, temp));
-  return scratchRegisters[scratchIndex];
+  return scratch;
 }
 
 /* Resolve a destination, using a scratch register when it must be spilled. */
@@ -487,12 +528,13 @@ static const char* writeRegister(const RegisterAllocation* allocation,
     allocationError("invalid destination temporary while emitting MIPS");
 
   int id = (int)temp;
+  int real = tempIsReal(temp);
   if (allocation->colour[id] != NO_REGISTER)
-    return mipsRegisters[allocation->colour[id]];
+    return real ? fpRegisters[allocation->colour[id]] : mipsRegisters[allocation->colour[id]];
 
   if (scratchIndex < 0 || scratchIndex >= NSCRATCH)
     allocationError("not enough scratch registers for spilled destination");
-  return scratchRegisters[scratchIndex];
+  return real ? fpScratch[scratchIndex] : scratchRegisters[scratchIndex];
 }
 
 static void storeSpilledDestination(FILE* out,
@@ -500,7 +542,7 @@ static void storeSpilledDestination(FILE* out,
                                     Addr temp, const char* sourceRegister) {
   int id = (int)temp;
   if (allocation->colour[id] == NO_REGISTER)
-    fprintf(out, "\tsw %s, %d($sp)\n", sourceRegister,
+    fprintf(out, "\t%s %s, %d($sp)\n", tempIsReal(temp) ? "s.d" : "sw", sourceRegister,
             stackOffset(allocation, temp));
 }
 
@@ -512,6 +554,10 @@ static const char* mipsOp(Opcode op) {
     case I_MUL: return "mul";
     case I_DIV: return "div";
     case I_MOD: return "rem";
+    case I_FADD: return "add.d";
+    case I_FSUB: return "sub.d";
+    case I_FMUL: return "mul.d";
+    case I_FDIV: return "div.d";
     default:    return "???";
   }
 }
@@ -542,8 +588,9 @@ static Relop negateRel(Relop r) {
 
 void printMIPS(FILE* out, InstrList l, int n) {
   RegisterAllocation allocation = allocateRegisters(l, n);
-  int frameSize = allocation.spillCount * 4;
-  if (frameSize % 8 != 0) frameSize += 4; /* keep the stack 8-byte aligned */
+  int frameSize = allocation.spillCount * SLOT;   /* ja multiplo de 8: $sp fica alinhado */
+  int nConsts = 0;                                 /* constantes reais emitidas em .data */
+  double consts[MAX_INSTRUCTIONS];
 
   fprintf(out, "\t.text\n\t.globl main\nmain:\n");
   if (frameSize > 0)
@@ -555,7 +602,7 @@ void printMIPS(FILE* out, InstrList l, int n) {
       case I_MOVE: {
         const char* src = readRegister(out, &allocation, i->arg2, 1);
         const char* dest = writeRegister(&allocation, i->arg1, 0);
-        fprintf(out, "\tmove %s, %s\n", dest, src);
+        fprintf(out, "\t%s %s, %s\n", tempIsReal(i->arg1) ? "mov.d" : "move", dest, src);
         storeSpilledDestination(out, &allocation, i->arg1, dest);
         break;
       }
@@ -565,11 +612,29 @@ void printMIPS(FILE* out, InstrList l, int n) {
         storeSpilledDestination(out, &allocation, i->arg1, dest);
         break;
       }
+      case I_MOVEF: {                  /* constante real: carregada de .data */
+        const char* dest = writeRegister(&allocation, i->arg1, 0);
+        fprintf(out, "\tl.d %s, __fc%d\n", dest, nConsts);
+        consts[nConsts++] = i->real;
+        storeSpilledDestination(out, &allocation, i->arg1, dest);
+        break;
+      }
+      case I_I2F: {                    /* inteiro -> double */
+        const char* src = readRegister(out, &allocation, i->arg2, 1);
+        const char* dest = writeRegister(&allocation, i->arg1, 0);
+        fprintf(out, "\tmtc1 %s, %s\n\tcvt.d.w %s, %s\n", src, dest, dest, dest);
+        storeSpilledDestination(out, &allocation, i->arg1, dest);
+        break;
+      }
       case I_ADD:
       case I_SUB:
       case I_MUL:
       case I_DIV:
-      case I_MOD: {
+      case I_MOD:
+      case I_FADD:
+      case I_FSUB:
+      case I_FMUL:
+      case I_FDIV: {
         const char* dest = writeRegister(&allocation, i->arg1, 0);
         const char* a = readRegister(out, &allocation, i->arg2, 1);
         const char* b = readRegister(out, &allocation, i->arg3, 2);
@@ -590,6 +655,32 @@ void printMIPS(FILE* out, InstrList l, int n) {
         Instr* next = (k + 1 < n) ? l[k + 1] : NULL;
         int nextIsLabel = next != NULL && next->opcode == I_LABEL;
         Relop rel = (Relop)i->arg2;
+        if (tempIsReal(i->arg1)) {     /* comparacao de reais: c.xx.d + bc1t/bc1f */
+          const char* cmp = "c.eq.d";
+          const char* x = a;
+          const char* y = b;
+          int trueIfSet = 1;
+          switch (rel) {
+            case R_EQ:  break;
+            case R_NEQ: trueIfSet = 0; break;
+            case R_LT:  cmp = "c.lt.d"; break;
+            case R_LE:  cmp = "c.le.d"; break;
+            case R_GT:  cmp = "c.lt.d"; x = b; y = a; break;   /* a > b  ==  b < a  */
+            case R_GE:  cmp = "c.le.d"; x = b; y = a; break;   /* a >= b ==  b <= a */
+          }
+          const char* toTrue  = trueIfSet ? "bc1t" : "bc1f";
+          const char* toFalse = trueIfSet ? "bc1f" : "bc1t";
+          fprintf(out, "\t%s %s, %s\n", cmp, x, y);
+          if (nextIsLabel && next->arg1 == i->arg5) {
+            fprintf(out, "\t%s L%ld\n", toTrue, (long)i->arg4);
+          } else if (nextIsLabel && next->arg1 == i->arg4) {
+            fprintf(out, "\t%s L%ld\n", toFalse, (long)i->arg5);
+          } else {
+            fprintf(out, "\t%s L%ld\n", toTrue, (long)i->arg4);
+            fprintf(out, "\tj L%ld\n", (long)i->arg5);
+          }
+          break;
+        }
         if (nextIsLabel && next->arg1 == i->arg5) {
           fprintf(out, "\t%s %s, %s, L%ld\n", branchOp(rel), a, b,
                   (long)i->arg4);
@@ -605,14 +696,20 @@ void printMIPS(FILE* out, InstrList l, int n) {
 		   }
      case I_WRITE: {
     const char* src = readRegister(out, &allocation, i->arg1, 1);
-    fprintf(out, "\tmove $a0, %s\n\tli $v0, 1\n\tsyscall\n", src);
+    if (tempIsReal(i->arg1))
+      fprintf(out, "\tmov.d $f12, %s\n\tli $v0, 3\n\tsyscall\n", src);
+    else
+      fprintf(out, "\tmove $a0, %s\n\tli $v0, 1\n\tsyscall\n", src);
     fprintf(out, "\tli $a0, 10\n\tli $v0, 11\n\tsyscall\n");
     break;
 }
 
 case I_READ: {
     const char* dest = writeRegister(&allocation, i->arg1, 0);
-    fprintf(out, "\tli $v0, 5\n\tsyscall\n\tmove %s, $v0\n", dest);
+    if (tempIsReal(i->arg1))
+      fprintf(out, "\tli $v0, 7\n\tsyscall\n\tmov.d %s, $f0\n", dest);
+    else
+      fprintf(out, "\tli $v0, 5\n\tsyscall\n\tmove %s, $v0\n", dest);
     storeSpilledDestination(out, &allocation, i->arg1, dest);
     break;
 }
@@ -620,6 +717,16 @@ case I_READ: {
   }
 
   fprintf(out, "\tli $v0, 10\n\tsyscall\n");
+
+  if (nConsts > 0) {
+    fprintf(out, "\n\t.data\n\t.align 3\n");
+    for (int c = 0; c < nConsts; c++) {
+      char buf[64];
+      snprintf(buf, sizeof buf, "%.17g", consts[c]);
+      if (!strpbrk(buf, ".eEn")) strcat(buf, ".0");   /* garante literal real */
+      fprintf(out, "__fc%d:\t.double %s\n", c, buf);
+    }
+  }
 
   free(allocation.colour);
   free(allocation.spillSlot);
