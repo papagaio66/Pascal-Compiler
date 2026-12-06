@@ -34,7 +34,7 @@ clean:
 	rm -f $(PROGRAM) $(OBJS) $(INTERM) out.s
 
 test:
-	$(PROGRAM) ./tests/t14.txt
+	$(PROGRAM) ./tests/t1.txt
 
 # corre todos os testes (um erro num teste nao interrompe os seguintes)
 testall: $(PROGRAM)
