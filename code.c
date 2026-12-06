@@ -106,7 +106,7 @@ void printInstr(Instr* i) {
     case I_MUL:
     case I_DIV:
     case I_MOD:
-      printf("t%ld := t%ld %c t%ld\n", (long) i->arg1, (long) i->arg2,
+      printf("t%ld := t%ld %s t%ld\n", (long) i->arg1, (long) i->arg2,
         opSymbol(i->opcode), (long) i->arg3);
       break;
     case I_LABEL:
@@ -563,16 +563,20 @@ void printMIPS(FILE* out, InstrList l, int n) {
           fprintf(out, "\tj L%ld\n", (long)i->arg5);
         }
         break;
-      }
-      case I_WRITE:                                          // print_int + mudanca de linha
-        fprintf(out, "\tmove $a0, %s\n\tli $v0, 1\n\tsyscall\n", regName(i->arg1));
-        fprintf(out, "\tli $a0, 10\n\tli $v0, 11\n\tsyscall\n");
-        break;
-      case I_READ:                                           // read_int
-        fprintf(out, "\tli $v0, 5\n\tsyscall\n\tmove %s, $v0\n", regName(i->arg1));
-        break;
-      default:
-        fprintf(out, "\t# unknown instruction\n");
+		   }
+     case I_WRITE: {
+    const char* src = readRegister(out, &allocation, i->arg1, 1);
+    fprintf(out, "\tmove $a0, %s\n\tli $v0, 1\n\tsyscall\n", src);
+    fprintf(out, "\tli $a0, 10\n\tli $v0, 11\n\tsyscall\n");
+    break;
+}
+
+case I_READ: {
+    const char* dest = writeRegister(&allocation, i->arg1, 0);
+    fprintf(out, "\tli $v0, 5\n\tsyscall\n\tmove %s, $v0\n", dest);
+    storeSpilledDestination(out, &allocation, i->arg1, dest);
+    break;
+}
     }
   }
 
