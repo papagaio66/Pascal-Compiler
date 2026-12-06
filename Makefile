@@ -22,7 +22,7 @@ semantic.o: semantic.c semantic.h ast.h types.h symbol_table.h parser.h
 
 code.o: code.c code.h
 
-compileAbsTree.o: compileAbsTree.c compileAbsTree.h code.h ast.h parser.h
+compileAbsTree.o: compileAbsTree.c compileAbsTree.h code.h ast.h parser.h semantic.h types.h symbol_table.h
 
 interpreter.o: interpreter.c ast.h parser.h semantic.h code.h compileAbsTree.h
 

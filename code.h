@@ -18,7 +18,13 @@ typedef enum {
   I_JUMP,    // GOTO arg1 (salta para a etiqueta arg1)
   I_COND,    // IF arg1 arg2 arg3 THEN arg4 ELSE arg5   (arg2 e um Relop)
   I_WRITE,   // WRITE arg1            (escreve o inteiro em arg1 e muda de linha)
-  I_READ     // READ arg1             (le um inteiro para arg1)
+  I_READ,    // READ arg1             (le um inteiro para arg1)
+  I_MOVEF,   // arg1 := real          (temp real := constante real, guardada em Instr.real)
+  I_FADD,    // arg1 := arg2 + arg3   (reais)
+  I_FSUB,    // arg1 := arg2 - arg3   (reais)
+  I_FMUL,    // arg1 := arg2 * arg3   (reais)
+  I_FDIV,    // arg1 := arg2 / arg3   (divisao real)
+  I_I2F      // arg1 := real(arg2)    (converte o inteiro em arg2 para real)
 } Opcode;    //para cada tipo de Instrucao
 
 typedef enum { 
@@ -33,6 +39,7 @@ typedef enum {
 typedef struct {
   Opcode opcode;
   Addr arg1, arg2, arg3, arg4, arg5; //argumentos (podemos add mais)
+  double real;                       //constante real (so usada por I_MOVEF)
 } Instr;
 
 typedef Instr* InstrList[MAX_INSTRUCTIONS]; //tipo array de Instr
@@ -50,13 +57,17 @@ Instr* mkJump(Addr label);                             // GOTO label
 Instr* mkCond(Addr a, Relop rel, Addr b, Addr lt, Addr lf);// IF a rel b THEN lt ELSE lf
 Instr* mkWrite(Addr src);                              // WRITE src
 Instr* mkRead(Addr dest);                              // READ dest
+Instr* mkMoveF(Addr dest, double v);                   // (treal)dest := (real)v
+Instr* mkI2F(Addr dest, Addr src);                     // (treal)dest := real((tint)src)
 
 void printInstr(Instr* i);
 void printListIntrs(InstrList lst, int n); //imprime as n primeiras instruções de l
 
 void printMIPS(FILE* out, InstrList l, int n); //imprime codigo MIPS
 
-int newTemp(void);
+int newTemp(void);       // novo temporario inteiro
+int newTempReal(void);   // novo temporario real
+int tempIsReal(Addr t);  // 1 se o temporario t e real
 int newLabel(void);
 
 #endif

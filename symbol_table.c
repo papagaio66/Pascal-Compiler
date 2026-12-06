@@ -73,9 +73,10 @@ Symbol *symbol_table_lookup_id(
 Symbol *symbol_table_insert(SymbolTable *table, const char *name, Type type) {
   Symbol *symbol;
 
-  if (table == NULL || name == NULL || !type_is_numeric(type))
+  if (table == NULL || name == NULL ||
+      !(type_is_numeric(type) || type == TYPE_BOOLEAN))
     return NULL;
-
+    
   if (symbol_table_lookup(table, name) != NULL)
     return NULL;
 

@@ -203,8 +203,16 @@ static void instructionUsesDefs(const Instr* instruction,
     case I_SUB:
     case I_MUL:
     case I_DIV:
+    case I_MOD:
       uses[(*useCount)++] = instruction->arg2;
       uses[(*useCount)++] = instruction->arg3;
+      *definition = instruction->arg1;
+      *hasDefinition = 1;
+      break;
+    case I_WRITE:                       /* WRITE arg1: le arg1 */
+      uses[(*useCount)++] = instruction->arg1;
+      break;
+    case I_READ:                        /* READ arg1: define arg1 */
       *definition = instruction->arg1;
       *hasDefinition = 1;
       break;
