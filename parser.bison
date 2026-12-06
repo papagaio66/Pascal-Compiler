@@ -197,6 +197,7 @@ expr:
   ID {
     $$ = ast_variable($1);
   }
+;
 
 bexpr:
   TRUE {
@@ -254,6 +255,7 @@ bexpr:
   NOT bexpr {
     $$ = ast_inner($2);
   }
+;
   
 cmd:
   INTEGER_TYPE ID {
