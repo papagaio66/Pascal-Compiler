@@ -1,8 +1,8 @@
 
 OBJS=scanner.o parser.o ast.o interpreter.o printAbsTree.o\
-     types.o symbol_table.o semantic.o
+     types.o symbol_table.o semantic.o code.o compileAbsTree.o
 
-INTERM=scanner.c parser.c parser.h
+INTERM=scanner.c parser.c parser.h out.s
 PROGRAM=./interpreter
 CFLAGS=-g -Wall -Wextra
 
