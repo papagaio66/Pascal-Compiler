@@ -8,4 +8,9 @@
 // Devolve o número do temporário onde fica o valor da expressão.
 Addr compileExp(Expr* e);
 
+// Compila uma expressao booleana: a execucao salta para labelTrue se e for
+// verdadeira e para labelFalse se for falsa (nao ha valor num temporario).
+void compileBool(BoolExpr* e, Addr labelTrue, Addr labelFalse);
+void compileCmd(Cmd* c);
+
 #endif

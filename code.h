@@ -12,12 +12,24 @@ typedef enum {
   I_ADD,     // arg1 := arg2 + arg3   (temp := temp + temp)
   I_SUB,     // arg1 := arg2 - arg3
   I_MUL,     // arg1 := arg2 * arg3
-  I_DIV      // arg1 := arg2 / arg3
-} Opcode; //para cada tipo de Instrução
+  I_DIV,      // arg1 := arg2 / arg3
+  I_LABEL,   // LAB arg1  (define a etiqueta arg1)
+  I_JUMP,    // GOTO arg1 (salta para a etiqueta arg1)
+  I_COND     // IF arg1 arg2 arg3 THEN arg4 ELSE arg5   (arg2 e um Relop)
+} Opcode;    //para cada tipo de Instrucao
+
+typedef enum { 
+  R_EQ,
+  R_NEQ,
+  R_LT,
+  R_GT,
+  R_LE,
+  R_GE
+} Relop;
 
 typedef struct {
   Opcode opcode;
-  Addr arg1, arg2, arg3; //argumentos (podemos add mais)
+  Addr arg1, arg2, arg3, arg4, arg5; //argumentos (podemos add mais)
 } Instr;
 
 typedef Instr* InstrList[MAX_INSTRUCTIONS]; //tipo array de Instr
@@ -30,6 +42,9 @@ void emit(Instr* i); // coloca i no fim do arr
 Instr* mkMove(Addr dest, Addr src);                    // (tdest)dest := (tsrc)src
 Instr* mkMoveI(Addr dest, int n);                      // (tdest)dest := (num)n
 Instr* mkOp(Opcode op, Addr dest, Addr a, Addr b);     // dest := a op b
+Instr* mkLabel(Addr label);                             // LAB label
+Instr* mkJump(Addr label);                             // GOTO label
+Instr* mkCond(Addr a, Relop rel, Addr b, Addr lt, Addr lf);// IF a rel b THEN lt ELSE lf
 
 void printInstr(Instr* i);
 void printListIntrs(InstrList lst, int n); //imprime as n primeiras instruções de l
