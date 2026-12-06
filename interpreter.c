@@ -3,6 +3,8 @@
 #include "ast.h"
 #include "parser.h"
 #include "semantic.h"
+#include "code.h"
+#include "compileAbsTree.h"
 
 Cmd* root = NULL;
 
@@ -364,39 +366,44 @@ int main(int argc, char** argv) {
       return 1;
     }
   } //  yyin = stdin
-  //if (yyparse() == 0) {
-  //  printCmd(root);
-  //}
+
+  /* Phase 1: Parsing */
+  if (yyparse() != 0) return 1;
 
   /* Phase 2: Semantic analysis */
+  SemanticResult *sem = semantic_analyze(root);
 
-  yyparse();
-  
-    SemanticResult *sem = semantic_analyze(root);
+  if (sem == NULL) {
+    fprintf(stderr, "Could not allocate semantic result.\n");
+    return 1;
+  }
 
-    if (sem == NULL) {
-        fprintf(stderr, "Could not allocate semantic result.\n");
-        return 1;
-    }
+  if (!sem->success) {
+    fprintf(stderr, "Semantic analysis failed: %zu errors.\n", sem->error_count);
+    semantic_result_destroy(sem);
+    return 1;
+  }
 
-    if (!sem->success) {
-        fprintf(stderr, "Semantic analysis failed: %zu errors.\n",
-                sem->error_count);
+  printf("Semantic analysis successful!\n");
+  printCmd(root);
 
-        semantic_result_destroy(sem);
-        return 1;
-    }
+  /* Phase 3: Intermediate code generation */
+  compileCmd(root);
+  printf("\nIntermediate code:\n");
+  printListIntrs(code, nCode);
 
-    printf("Semantic analysis successful!\n");
-    
+  /* Phase 4: MIPS code (second argument = output file, default out.s) */
+  const char* outName = (argc > 1) ? argv[1] : "out.s";
+  FILE* out = fopen(outName, "w");
+  if (!out) {
+    printf("'%s': could not open file for writing\n", outName);
+    semantic_result_destroy(sem);
+    return 1;
+  }
+  printMIPS(out, code, nCode);
+  fclose(out);
+  printf("\nMIPS code written to '%s'\n", outName);
 
-    /* Temporary: inspect the AST */
-    printCmd(root);
-
-    //semantic_result_destroy(sem);
-
-
-
-
+  semantic_result_destroy(sem);
   return 0;
 }
