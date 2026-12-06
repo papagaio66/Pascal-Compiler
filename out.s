@@ -1,23 +1,26 @@
 	.text
 	.globl main
 main:
-	addiu $sp, $sp, -64
+	addiu $sp, $sp, -72
+	addiu $fp, $sp, 7
+	srl $fp, $fp, 3
+	sll $fp, $fp, 3
 	l.d $f26, __fc0
-	s.d $f26, 16($sp)
+	s.d $f26, 16($fp)
 	l.d $f26, __fc1
-	s.d $f26, 8($sp)
+	s.d $f26, 8($fp)
 	l.d $f26, __fc2
-	s.d $f26, 24($sp)
+	s.d $f26, 24($fp)
 	l.d $f26, __fc3
-	s.d $f26, 32($sp)
+	s.d $f26, 32($fp)
 	l.d $f26, __fc4
-	s.d $f26, 40($sp)
+	s.d $f26, 40($fp)
 	l.d $f26, __fc5
-	s.d $f26, 48($sp)
+	s.d $f26, 48($fp)
 	l.d $f26, __fc6
-	s.d $f26, 56($sp)
+	s.d $f26, 56($fp)
 	l.d $f26, __fc7
-	s.d $f26, 0($sp)
+	s.d $f26, 0($fp)
 	l.d $f22, __fc8
 	l.d $f20, __fc9
 	l.d $f18, __fc10
@@ -26,50 +29,50 @@ main:
 	l.d $f10, __fc13
 	l.d $f8, __fc14
 	l.d $f6, __fc15
-	l.d $f28, 16($sp)
+	l.d $f28, 16($fp)
 	mov.d $f4, $f28
-	l.d $f28, 16($sp)
+	l.d $f28, 16($fp)
 	mov.d $f2, $f28
 	mul.d $f24, $f4, $f2
-	l.d $f28, 8($sp)
+	l.d $f28, 8($fp)
 	mov.d $f4, $f28
-	l.d $f28, 8($sp)
+	l.d $f28, 8($fp)
 	mov.d $f2, $f28
 	mul.d $f2, $f4, $f2
 	add.d $f24, $f24, $f2
-	l.d $f28, 24($sp)
+	l.d $f28, 24($fp)
 	mov.d $f4, $f28
-	l.d $f28, 24($sp)
+	l.d $f28, 24($fp)
 	mov.d $f2, $f28
 	mul.d $f2, $f4, $f2
 	add.d $f24, $f24, $f2
-	l.d $f28, 32($sp)
+	l.d $f28, 32($fp)
 	mov.d $f4, $f28
-	l.d $f28, 32($sp)
+	l.d $f28, 32($fp)
 	mov.d $f2, $f28
 	mul.d $f2, $f4, $f2
 	add.d $f24, $f24, $f2
-	l.d $f28, 40($sp)
+	l.d $f28, 40($fp)
 	mov.d $f4, $f28
-	l.d $f28, 40($sp)
+	l.d $f28, 40($fp)
 	mov.d $f2, $f28
 	mul.d $f2, $f4, $f2
 	add.d $f24, $f24, $f2
-	l.d $f28, 48($sp)
+	l.d $f28, 48($fp)
 	mov.d $f4, $f28
-	l.d $f28, 48($sp)
+	l.d $f28, 48($fp)
 	mov.d $f2, $f28
 	mul.d $f2, $f4, $f2
 	add.d $f24, $f24, $f2
-	l.d $f28, 56($sp)
+	l.d $f28, 56($fp)
 	mov.d $f4, $f28
-	l.d $f28, 56($sp)
+	l.d $f28, 56($fp)
 	mov.d $f2, $f28
 	mul.d $f2, $f4, $f2
 	add.d $f4, $f24, $f2
-	l.d $f28, 0($sp)
+	l.d $f28, 0($fp)
 	mov.d $f24, $f28
-	l.d $f28, 0($sp)
+	l.d $f28, 0($fp)
 	mov.d $f2, $f28
 	mul.d $f2, $f24, $f2
 	add.d $f4, $f4, $f2
@@ -112,27 +115,27 @@ main:
 	li $a0, 10
 	li $v0, 11
 	syscall
-	l.d $f28, 16($sp)
+	l.d $f28, 16($fp)
 	mov.d $f2, $f28
-	l.d $f28, 8($sp)
+	l.d $f28, 8($fp)
 	mov.d $f4, $f28
 	add.d $f2, $f2, $f4
-	l.d $f28, 24($sp)
+	l.d $f28, 24($fp)
 	mov.d $f4, $f28
 	add.d $f2, $f2, $f4
-	l.d $f28, 32($sp)
+	l.d $f28, 32($fp)
 	mov.d $f4, $f28
 	add.d $f2, $f2, $f4
-	l.d $f28, 40($sp)
+	l.d $f28, 40($fp)
 	mov.d $f4, $f28
 	add.d $f2, $f2, $f4
-	l.d $f28, 48($sp)
+	l.d $f28, 48($fp)
 	mov.d $f4, $f28
 	add.d $f2, $f2, $f4
-	l.d $f28, 56($sp)
+	l.d $f28, 56($fp)
 	mov.d $f4, $f28
 	add.d $f4, $f2, $f4
-	l.d $f28, 0($sp)
+	l.d $f28, 0($fp)
 	mov.d $f2, $f28
 	add.d $f4, $f4, $f2
 	mov.d $f2, $f22

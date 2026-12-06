@@ -516,7 +516,7 @@ static const char* readRegister(FILE* out, const RegisterAllocation* allocation,
     allocationError("not enough scratch registers for spilled operands");
 
   const char* scratch = real ? fpScratch[scratchIndex] : scratchRegisters[scratchIndex];
-  fprintf(out, "\t%s %s, %d($sp)\n", real ? "l.d" : "lw", scratch,
+  fprintf(out, "\t%s %s, %d($fp)\n", real ? "l.d" : "lw", scratch,
           stackOffset(allocation, temp));
   return scratch;
 }
@@ -542,7 +542,7 @@ static void storeSpilledDestination(FILE* out,
                                     Addr temp, const char* sourceRegister) {
   int id = (int)temp;
   if (allocation->colour[id] == NO_REGISTER)
-    fprintf(out, "\t%s %s, %d($sp)\n", tempIsReal(temp) ? "s.d" : "sw", sourceRegister,
+    fprintf(out, "\t%s %s, %d($fp)\n", tempIsReal(temp) ? "s.d" : "sw", sourceRegister,
             stackOffset(allocation, temp));
 }
 
@@ -593,8 +593,12 @@ void printMIPS(FILE* out, InstrList l, int n) {
   double consts[MAX_INSTRUCTIONS];
 
   fprintf(out, "\t.text\n\t.globl main\nmain:\n");
-  if (frameSize > 0)
-    fprintf(out, "\taddiu $sp, $sp, -%d\n", frameSize);
+  if (frameSize > 0) {
+    /* No MARS o $sp inicial nao e multiplo de 8, mas l.d/s.d exigem alinhamento a 8:
+     * reserva-se mais 8 bytes e usa-se $fp como base alinhada dos slots de spill. */
+    fprintf(out, "\taddiu $sp, $sp, -%d\n", frameSize + 8);
+    fprintf(out, "\taddiu $fp, $sp, 7\n\tsrl $fp, $fp, 3\n\tsll $fp, $fp, 3\n");
+  }
 
   for (int k = 0; k < n; k++) {
     Instr* i = l[k];
