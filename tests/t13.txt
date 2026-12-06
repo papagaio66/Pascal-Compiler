@@ -1,0 +1,79 @@
+program IntegerIOAndArithmeticTest;
+
+var
+    a, b, c, d, e, f, g, h, i, j: integer;
+    k, l, m, n, o, p, q, r, s, t: integer;
+    result: integer;
+
+begin
+    { Enter these 20 values, in order, when running the generated MIPS: }
+    { 20, 6, 8, 3, 5, 2, 9, 4, 7, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31 }
+    { Keeping all inputs live before writing them also creates register pressure. }
+    read(a, b, c, d, e, f, g, h, i, j,
+         k, l, m, n, o, p, q, r, s, t);
+
+    { WRITE each input variable; several values must be reloaded from spill slots. }
+    write(a);
+    write(b);
+    write(c);
+    write(d);
+    write(e);
+    write(f);
+    write(g);
+    write(h);
+    write(i);
+    write(j);
+    write(k);
+    write(l);
+    write(m);
+    write(n);
+    write(o);
+    write(p);
+    write(q);
+    write(r);
+    write(s);
+    write(t);
+
+    { Every supported integer binary operation. }
+    result := a + b;
+    write(result);                 { 26 }
+
+    result := a - b;
+    write(result);                 { 14 }
+
+    result := a * b;
+    write(result);                 { 120 }
+
+    result := a div b;
+    write(result);                 { 3 }
+
+    result := a mod b;
+    write(result);                 { 2 }
+
+    { Unary operators, precedence and parentheses. }
+    result := -a;
+    write(result);                 { -20 }
+
+    result := +b;
+    write(result);                 { 6 }
+
+    result := a + b * c;
+    write(result);                 { 68: multiplication before addition }
+
+    result := (a + b) * (c - d);
+    write(result);                 { 130: parentheses override precedence }
+
+    result := a - b - c;
+    write(result);                 { 6: left associativity }
+
+    result := a div c mod b;
+    write(result);                 { 2: (20 div 8) mod 6 }
+
+    result := a + b * c - d div e + f mod g;
+    write(result);                 { 70: mixed integer operators }
+end.
+
+
+
+{input experado:}
+{20 6 8 3 5 2 9 4 7 11 13 15 17 19 21 23 25 27 29 31}
